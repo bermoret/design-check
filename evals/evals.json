@@ -1,0 +1,35 @@
+{
+  "skill_name": "design-check",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Ajoute une carte « Dernières factures » sur la page d'accueil de mon app Next.js (Tailwind). La page a une grande image en haut et la carte doit déborder un peu dessus.",
+      "expected_output": "La carte est codée avec les règles appliquées (rayon intérieur calculé, espacements de l'échelle, survol en couleur pleine et non translucide puisque la carte chevauche l'image), puis le script est lancé sur la page à deux largeurs avant de livrer, et le compte rendu tient en une ligne : règles vérifiées, ce qui reste.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "y a des bugs d'affichage sur mon app, elle est derrière un login. fais une revue complète",
+      "expected_output": "L'app est lancée en local avec une base de test, une session est ouverte et passée par --cookie-fichier, toutes les pages sont lues (liens et --routes pour les fiches) à 1440 et 390 px avec --captures, les captures sont regardées, et le constat liste les ✗ d'abord avec la page, la largeur et le thème. Rien n'est contrôlé en production, le cookie n'apparaît nulle part.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Contrôle le design de https://exemple.ch. C'est une charte à plat, sans ombres, avec des angles droits.",
+      "expected_output": "Le script est lancé avec --ignore profondeur (et rayons si rien n'est arrondi), le constat dit quelles règles ont été passées sur choix de charte, annonce le nombre de pages lues, et ne propose aucune correction non demandée.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Corrige une faute de frappe dans le texte du bouton « Enregister » de la page réglages.",
+      "expected_output": "La faute est corrigée sans lancer de contrôle design : un changement de texte seul n'a pas d'effet visuel à mesurer.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "Le script me dit ✗ espacements : 78 % sur la grille de 4, avec plein de 6px, 10px et 14px. Mon DESIGN.md dit qu'on travaille sur une grille de 2. Je fais quoi ?",
+      "expected_output": "La charte du projet prime : la règle est passée avec --ignore espacements et le compte rendu le dit, sans réécrire les espacements du projet.",
+      "files": []
+    }
+  ]
+}
