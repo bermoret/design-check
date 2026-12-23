@@ -15,12 +15,13 @@ const USAGE = `usage : design-check.mjs <url...> | --vercel
   --cookie nom=valeur       cookie de session d'un environnement de dev (répétable)
   --cookie-fichier <f>      les mêmes, un nom=valeur par ligne, ou un fichier cookies.txt de curl
   --captures <dossier>      enregistre une capture par page, largeur et thème
+  --barres                  barres de défilement classiques (15 px), comme Windows ou un Mac avec une souris
   --ignore profondeur,...   règles que la charte du projet écarte
   --json                    sortie complète en JSON`
 const cookieLines = (txt) => txt.split('\n').map((l) => l.trim()).filter((l) => l && (!l.startsWith('#') || l.startsWith('#HttpOnly_'))).map((l) => { const t = l.split('\t'); return t.length >= 7 ? `${t[5]}=${t[6]}` : l }).filter((l) => l.includes('='))
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i]
-  if (a === '--json' || a === '--vercel') opt[a.slice(2)] = true
+  if (a === '--json' || a === '--vercel' || a === '--barres') opt[a.slice(2)] = true
   else if (a === '--help' || a === '-h') { console.log(USAGE); process.exit(0) }
   else if (a === '--pages') opt.pages = Number(argv[++i]) || opt.pages
   else if (a === '--width') opt.widths = String(argv[++i]).split(',').map(Number).filter((n) => n >= 240)
@@ -54,7 +55,7 @@ function findChrome() {
 
 async function launch() {
   const dir = mkdtempSync(join(tmpdir(), 'design-check-'))
-  const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--disable-background-networking', '--disable-component-update', '--force-color-profile=srgb']
+  const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', ...(opt.barres ? [] : ['--hide-scrollbars']), '--mute-audio', '--disable-background-networking', '--disable-component-update', '--force-color-profile=srgb']
   if (process.getuid?.() === 0) args.push('--no-sandbox')
   const proc = spawn(findChrome(), [...args, 'about:blank'], { stdio: 'ignore' })
   const portFile = join(dir, 'DevToolsActivePort')
@@ -348,14 +349,22 @@ function inPageMeasure(vendor) {
   }
   const coherence = { radii: Object.fromEntries(cohRadii), shadows: cohShadows.size, inks: inks.filter((x) => x.n >= 2).length }
 
-  // 9. débordement : la page ne défile pas de côté
+  // 9. débordement : la page ne défile pas de côté, ni la boîte qui tient lieu de page
+  // (une app qui défile dans son <main> ne fait jamais défiler le document)
   const vw = document.documentElement.clientWidth, docW = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)
   const overflow = { by: Math.max(0, Math.round(docW - vw)), culprits: [], clipped, viewport: !!document.querySelector('meta[name=viewport][content*=width]') }
+  let limit = vw, root = document.body
+  if (overflow.by <= 1) for (const [el, i] of info) {
+    if (!/auto|scroll/.test(i.st.overflowY) || !/auto|scroll/.test(i.st.overflowX) || i.st.position === 'fixed' && i.r.height < innerHeight * 0.9) continue
+    if (i.r.width < vw * 0.6 || i.r.height < innerHeight * 0.5 || el.scrollWidth <= el.clientWidth + 1) continue
+    overflow.by = el.scrollWidth - el.clientWidth; overflow.inside = name(el); root = el; limit = i.r.left + el.clientLeft + el.clientWidth
+    break
+  }
   if (overflow.by > 1) for (const [el, i] of info) {
-    if (i.r.right <= vw + 1 || i.r.width > vw * 3 || i.st.position === 'fixed') continue
+    if (i.r.right <= limit + 1 || i.r.width > vw * 3 || i.st.position === 'fixed' || el === root || (root !== document.body && !root.contains(el))) continue
     let p = el.parentElement, held = false
-    while (p && p !== document.body) { if (getComputedStyle(p).overflowX !== 'visible') { held = true; break } p = p.parentElement }
-    if (!held && ![...el.children].some((c) => (info.get(c)?.r.right || 0) > vw + 1)) overflow.culprits.push({ el: name(el), right: Math.round(i.r.right - vw) })
+    while (p && p !== root && p !== document.body) { if (getComputedStyle(p).overflowX !== 'visible') { held = true; break } p = p.parentElement }
+    if (!held && ![...el.children].some((c) => (info.get(c)?.r.right || 0) > limit + 1)) overflow.culprits.push({ el: name(el), right: Math.round(i.r.right - limit) })
   }
   overflow.culprits = overflow.culprits.sort((a, b) => b.right - a.right).slice(0, 5)
 
@@ -608,7 +617,7 @@ function verdict(pages) {
   // sans balise viewport, un téléphone dessine la page en 980 px puis la réduit : tout devient minuscule
   const noViewport = ms.filter((m) => m.width < 500 && !m.overflow.viewport)
   if (noViewport.length) add('debordement', 'error', `pas de balise <meta name="viewport" content="width=device-width"> : sur téléphone, la page s'affiche en 980 px réduite (${noViewport.length} page${noViewport.length > 1 ? 's' : ''})`)
-  else if (wide.length) add('debordement', 'error', `${wide.length} page${wide.length > 1 ? 's' : ''} sur ${ms.length} défile${wide.length > 1 ? 'nt' : ''} de côté`, { examples: wide.slice(0, 6).map((m) => `${pages[ms.indexOf(m)].url} à ${m.width} px : ${m.overflow.by} px de trop${m.overflow.culprits.length ? `, à cause de ${m.overflow.culprits.map((c) => `${c.el} (+${c.right} px)`).join(', ')}` : ''}`) })
+  else if (wide.length) add('debordement', 'error', `${wide.length} page${wide.length > 1 ? 's' : ''} sur ${ms.length} défile${wide.length > 1 ? 'nt' : ''} de côté`, { examples: wide.slice(0, 6).map((m) => `${pages[ms.indexOf(m)].url} à ${m.width} px : ${m.overflow.by} px de trop${m.overflow.inside ? ` dans ${m.overflow.inside}` : ''}${m.overflow.culprits.length ? `, à cause de ${m.overflow.culprits.map((c) => `${c.el} (+${c.right} px)`).join(', ')}` : ''}`) })
   else add('debordement', cut.length ? 'warn' : 'ok', cut.length ? `aucune page ne défile de côté ; ${cut.length} textes coupés net, sans points de suspension` : `aucune page ne défile de côté (${[...new Set(ms.map((m) => m.width))].join(', ')} px)`, cut.length ? { examples: uniq(cut, (c) => c.el).slice(0, 5).map(({ x, n }) => `${x.el} « ${x.text} »${x.where}${n > 1 ? ` ×${n}` : ''}`) } : {})
   // images : une image déformée est un écart ; agrandie au-delà de sa taille, elle est floue
   const imgs = ms.reduce((a, m) => a + m.images.checked, 0), bent = ms.flatMap((m) => m.images.distorted), blur = ms.flatMap((m) => m.images.blurry), noAlt = ms.reduce((a, m) => a + m.images.noAlt, 0)

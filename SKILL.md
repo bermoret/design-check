@@ -66,6 +66,7 @@ node scripts/design-check.mjs --vercel --json > constat.json                 # t
 | `--width 1440,390` | Largeurs de fenêtre. Sous 500 px, la page est lue comme sur un téléphone |
 | `--cookie nom=valeur`, `--cookie-fichier f` | Session d'une app connectée (lignes `nom=valeur` ou fichier `cookies.txt` de curl) |
 | `--captures dossier` | Une image par page, par largeur et par thème |
+| `--barres` | Barres de défilement classiques (15 px), comme Windows ou un Mac avec une souris : un `100vw` ou un `100cqw` qui déborde se voit |
 | `--ignore a,b` | Règles passées, sur choix de charte |
 | `--json` | Constat lisible par un programme |
 

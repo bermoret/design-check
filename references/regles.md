@@ -103,6 +103,8 @@ Une page ne défile jamais de côté, à aucune largeur. C'est le critère 1.4.1
 
 - Contrôle au moins deux largeurs : `--width 1440,390`.
 - Le script nomme l'élément qui dépasse et de combien. Les causes habituelles : une largeur fixe, un tableau sans boîte défilante, un mot long sans coupure, un `100vw` qui ignore la barre de défilement.
+- Une app qui défile dans une boîte (`<main>` en `overflow: auto`) ne fait jamais défiler le document : le script contrôle aussi la boîte qui tient lieu de page et le dit (« 15 px de trop dans main »). Un tableau large dans sa propre boîte défilante n'est pas un écart.
+- Chrome sans écran masque les barres de défilement, comme un Mac au trackpad. Sous Windows, ou sur un Mac avec une souris, la barre prend 15 px : un `100vw` ou un `100cqw` dépasse alors d'autant. `--barres` les dessine ; lance le contrôle une fois avec, à la largeur d'ordinateur.
 - Sans `<meta name="viewport" content="width=device-width, initial-scale=1">`, un téléphone dessine la page en 980 px puis la réduit : `✗`.
 - Un texte coupé garde ses points de suspension (`text-overflow: ellipsis`) ; coupé net, il est signalé en `△`. Un texte réservé aux lecteurs d'écran (`sr-only`) n'est pas compté.
 
